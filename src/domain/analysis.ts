@@ -1,16 +1,25 @@
 import type { Item, Parameters, Result } from '../core/types'
 import { maskText, type Rule } from './masking'
 
-export function evaluate(items: Item[], parameters: Parameters): Result {
-  const included = items.filter(item => parameters.scope === '全部' || item.values.publication === parameters.scope)
-  const rawKeywords = String(parameters.keywords ?? '').trim()
-  const keywords = rawKeywords === '无' ? [] : [...new Set(rawKeywords.split(/[,，、]/u).map(word => word.trim()).filter(Boolean))]
+export function selectedRules(parameters: Parameters): Rule[] {
   const rules: Rule[] = []
   if (parameters.contacts === '遮盖') {
     rules.push({label: '邮箱', pattern: /[A-Z0-9._%+-]+@[A-Z0-9](?:[A-Z0-9.-]*[A-Z0-9])?\.[A-Z]{2,}/giu})
     rules.push({label: '联络号', pattern: /(?<!\d)(?:1\d{10}|\d{3,4}[ -]\d{3,4}[ -]\d{4})(?!\d)/gu})
   }
   if (parameters.references === '遮盖') rules.push({label: '登记码', pattern: /(?<![A-Z0-9])LM-\d{4}(?![A-Z0-9])/giu})
+  return rules
+}
+
+export function selectedKeywords(parameters: Parameters): string[] {
+  const rawKeywords = String(parameters.keywords ?? '').trim()
+  return rawKeywords === '无' ? [] : [...new Set(rawKeywords.split(/[,，、]/u).map(word => word.trim()).filter(Boolean))]
+}
+
+export function evaluate(items: Item[], parameters: Parameters): Result {
+  const included = items.filter(item => parameters.scope === '全部' || item.values.publication === parameters.scope)
+  const rules = selectedRules(parameters)
+  const keywords = selectedKeywords(parameters)
   const results = included.map(item => ({item, ...maskText(String(item.values.text ?? ''), rules, keywords)}))
   const total = results.reduce((sum, result) => sum + result.spans.length, 0)
   const characters = results.reduce((sum, result) => sum + result.masked, 0)

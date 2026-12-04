@@ -11,6 +11,66 @@ export type Result = { headline: string; summary: string; metrics: Metric[]; fin
 export type Parameters = Record<string, InputValue>
 
 export type Role = 'operator' | 'reviewer' | 'reader'
-export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; result: Result }
+export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; itemIds: string[]; result: Result }
 export type Handoff = { runId: string; at: string; note: string }
-export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role }
+
+export type ProofInterval = { start: number; end: number; labels: string[] }
+export type ProofSegment = { code: string; order: number; text: string; intervals: ProofInterval[] }
+export type ProofDocument = {
+  workspace: string
+  proofId: string
+  runId: string
+  exportedAt: string
+  segments: ProofSegment[]
+}
+export type ProofRecord = {
+  proofId: string
+  runId: string
+  at: string
+  segmentItems: Record<string, string>
+  segments: ProofSegment[]
+}
+
+export type ErratumStatus = 'pending' | 'confirmed' | 'rejected'
+export type ErratumKind = 'replace' | 'insert' | 'delete'
+export type Erratum = {
+  key: string
+  proofId: string
+  batchId: string
+  itemId: string
+  itemName: string
+  matchedBy: 'code' | 'similarity'
+  confidence: number
+  status: ErratumStatus
+  statusAt?: string
+  kind: ErratumKind
+  start: number
+  end: number
+  before: string
+  after: string
+  reason: string
+  held: boolean
+}
+
+export type ShelvedSegment = { code: string; order: number; reason: string; text: string }
+export type IncomingBatch = {
+  id: string
+  proofId: string
+  receivedAt: string
+  fileName: string
+  accepted: number
+  held: number
+  skippedDuplicates: number
+  unchanged: number
+  shelved: ShelvedSegment[]
+}
+
+export type State = {
+  items: Item[]
+  runs: Snapshot[]
+  handoffs: Handoff[]
+  proofs: ProofRecord[]
+  errata: Erratum[]
+  batches: IncomingBatch[]
+  role: Role
+}
